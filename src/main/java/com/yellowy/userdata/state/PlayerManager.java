@@ -1,23 +1,14 @@
 package com.yellowy.userdata.state;
 
-import com.yellowy.userdata.Userdata;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.PersistentStateManager;
-import org.apache.logging.log4j.Level;
 
 import java.lang.reflect.InvocationTargetException;
 
 public class PlayerManager {
-  public static <T extends PlayerState> T getOrCreate(ServerPlayerEntity player, Class<T> clazz, String prefix) {
+  public static <T extends Data> T getOrCreate(ServerPlayerEntity player, Class<T> clazz, String prefix) {
     String uuid = player.getUuidAsString();
     PersistentStateManager manager = player.getServerWorld().getPersistentStateManager();
-
-    try {
-      clazz.getMethod("fromNbt");
-    } catch (NoSuchMethodException e) {
-      Userdata.LOGGER.log(Level.ERROR, "{} doesn't have a function called fromNbt", clazz.getSimpleName());
-      return null;
-    }
 
     return manager.getOrCreate(
       (nbt) -> {
@@ -38,7 +29,7 @@ public class PlayerManager {
     );
   }
 
-  public static <T extends PlayerState> void save(ServerPlayerEntity player, Class<T> clazz, String prefix) {
+  public static <T extends Data> void save(ServerPlayerEntity player, Class<T> clazz, String prefix) {
     T state = getOrCreate(player, clazz, prefix);
     String uuid = player.getUuidAsString();
     player.getServerWorld().getPersistentStateManager().set(prefix + uuid, state);
