@@ -3,8 +3,8 @@ package com.yellowy.userdata.state;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.PersistentState;
 
-public class Data extends PersistentState {
-  public static Data fromNbt(NbtCompound nbt) {
+public class PlayerState extends PersistentState {
+  public static PlayerState fromNbt(NbtCompound nbt) {
     return null;
   }
 
