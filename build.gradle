@@ -10,7 +10,11 @@ base {
     archivesName = project.archives_base_name
 }
 
-repositories {}
+repositories {
+    mavenCentral()
+    maven { url = "https://maven.fabricmc.net/"}
+    maven{  url = "https://jitpack.io"}
+}
 
 dependencies {
     // To change the versions see the gradle.properties file
@@ -66,9 +70,17 @@ jar {
 // configure the maven publication
 publishing {
     publications {
-        create("mavenJava", MavenPublication) {
-            artifactId = project.archives_base_name
+        mavenJava(MavenPublication) {
             from components.java
+            groupId = group
+            artifactId = "userdata"
+            version = project.version
+
+            pom {
+                name = "userdata"
+                description = "Shared library for Journey's End mods"
+                url = "https://github.com/TheDevYellowy/UserData"
+            }
         }
     }
 
