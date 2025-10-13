@@ -1,37 +1,42 @@
 package com.yellowy.userdata.state;
 
+import com.yellowy.userdata.Userdata;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.PersistentStateManager;
 
-import java.lang.reflect.InvocationTargetException;
-
 public class PlayerManager {
   public static <T extends PlayerState> T getOrCreate(ServerPlayerEntity player, Class<T> clazz, String prefix) {
-    String uuid = player.getUuidAsString();
+    String key = prefix + player.getUuidAsString();
     PersistentStateManager manager = player.getServerWorld().getPersistentStateManager();
 
     return manager.getOrCreate(
-      (nbt) -> {
-        try {
-          return (T) clazz.getMethod("fromNbt").invoke(null, nbt);
-        } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-          throw new RuntimeException(e);
-        }
-      },
-      () -> {
-        try {
-          return (T) clazz.getDeclaredConstructor().newInstance();
-        } catch (InstantiationException | IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-          throw new RuntimeException(e);
-        }
-      },
-      prefix + uuid
+      (nbt) -> fromNbt(clazz, nbt),
+      () -> newInstance(clazz),
+      key
     );
   }
 
+  public static <T extends PlayerState> T newInstance(Class<T> clazz) {
+    try {
+      return clazz.getDeclaredConstructor().newInstance();
+    } catch (Exception e) {
+      Userdata.LOGGER.error("Failed to create new instance of {}", clazz.getName(), e);
+      throw new RuntimeException(e);
+    }
+  }
+
+  public static <T extends PlayerState> T fromNbt(Class<T> clazz, NbtCompound nbt) {
+    try {
+      return (T) clazz.getDeclaredMethod("fromNbt", NbtCompound.class)
+        .invoke(null, nbt);
+    } catch (Exception e) {
+      Userdata.LOGGER.error("Failed to deserialize state for {}", clazz.getName(), e);
+      return newInstance(clazz);
+    }
+  }
+
   public static <T extends PlayerState> void save(ServerPlayerEntity player, Class<T> clazz, String prefix) {
-    T state = getOrCreate(player, clazz, prefix);
-    String uuid = player.getUuidAsString();
-    player.getServerWorld().getPersistentStateManager().set(prefix + uuid, state);
+    getOrCreate(player, clazz, prefix).markDirty();
   }
 }
